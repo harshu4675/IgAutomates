@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import {
@@ -10,6 +10,7 @@ import {
 import Button from "@/components/common/Button";
 import { webhookService } from "@/services/webhookService";
 import { useQueryClient } from "@tanstack/react-query";
+import { getErrorMessage } from "@/utils/apiError";
 
 const MATCH_TYPE_LABELS = {
   contains: "Contains",
@@ -39,6 +40,13 @@ export default function TestCampaignModal({ isOpen, onClose, campaign }) {
     },
   });
 
+  useEffect(() => {
+    if (isOpen) {
+      reset({ username: "test_user", commentText: firstKeyword });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, campaign?._id]);
+
   const onSubmit = async (data) => {
     setResult(null);
     setIsLoading(true);
@@ -57,7 +65,7 @@ export default function TestCampaignModal({ isOpen, onClose, campaign }) {
     } catch (error) {
       setResult({
         success: false,
-        message: error.response?.data?.message || "Test failed",
+        message: getErrorMessage(error, "Test failed. Please try again."),
       });
     } finally {
       setIsLoading(false);
@@ -87,14 +95,14 @@ export default function TestCampaignModal({ isOpen, onClose, campaign }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-primary-darkest/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+        className="fixed inset-0 bg-primary-darkest/60 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4"
         onClick={handleClose}
       >
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.98 }}
-          className="w-full max-w-md bg-white rounded-3xl shadow-glass-xl overflow-hidden"
+          className="w-full max-w-md bg-white rounded-t-3xl shadow-glass-xl overflow-hidden sm:rounded-3xl"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="p-6 border-b border-border-light flex items-center justify-between">
@@ -113,7 +121,7 @@ export default function TestCampaignModal({ isOpen, onClose, campaign }) {
             </div>
             <button
               onClick={handleClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-cream transition-colors"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-cream transition-colors"
             >
               <HiOutlineXMark className="w-5 h-5 text-text-muted" />
             </button>

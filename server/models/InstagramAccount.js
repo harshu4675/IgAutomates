@@ -28,7 +28,10 @@ const instagramAccountSchema = new mongoose.Schema(
     },
     accessToken: {
       type: String,
-      required: true,
+      // Not `required`: disconnect clears tokens to "" before deleting,
+      // and Mongoose treats "" as missing for required strings, which
+      // made disconnect fail validation (the "delete does nothing" bug).
+      default: "",
       select: false,
     },
     tokenExpiry: {
@@ -41,7 +44,7 @@ const instagramAccountSchema = new mongoose.Schema(
     },
     pageAccessToken: {
       type: String,
-      required: true,
+      default: "",
       select: false,
     },
     instagramUserToken: {

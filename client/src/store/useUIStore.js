@@ -9,10 +9,14 @@ const useUIStore = create((set) => ({
   toggleMobileMenu: () =>
     set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
 
+  setMobileMenuOpen: (open) => set({ isMobileMenuOpen: open }),
+
   closeMobileMenu: () => set({ isMobileMenuOpen: false }),
 
   toggleSidebar: () =>
     set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+
+  setSidebarOpen: (open) => set({ isSidebarOpen: open }),
 
   setActiveSection: (section) => set({ activeSection: section }),
 

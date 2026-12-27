@@ -1,4 +1,8 @@
 import InstagramAccount from "../models/InstagramAccount.js";
+import Campaign from "../models/Campaign.js";
+import Analytics from "../models/Analytics.js";
+import DMHistory from "../models/DMHistory.js";
+import User from "../models/User.js";
 import {
   getLoginUrl,
   exchangeCodeForToken,
@@ -233,13 +237,37 @@ export const disconnectAccount = async (req, res, next) => {
       return errorResponse(res, 404, "Account not found");
     }
 
-    account.isConnected = false;
-    account.accessToken = "";
-    account.pageAccessToken = "";
-    account.instagramUserToken = "";
-    await account.save();
+    // Cascade: removing the account also removes its campaigns and
+    // their analytics / DM history, revokes stored tokens (by deleting
+    // the document), and unlinks it from the user. The previous
+    // soft-disconnect only blanked tokens — which failed Mongoose
+    // `required` validation — and left campaigns orphaned.
+    const campaigns = await Campaign.find({
+      instagramAccount: account._id,
+      user: req.user._id,
+    }).select("_id");
+    const campaignIds = campaigns.map((c) => c._id);
 
-    return successResponse(res, 200, "Account disconnected");
+    if (campaignIds.length > 0) {
+      await Analytics.deleteMany({ campaign: { $in: campaignIds } });
+      await DMHistory.deleteMany({ campaign: { $in: campaignIds } });
+      await Campaign.deleteMany({ _id: { $in: campaignIds } });
+    }
+
+    await User.updateOne(
+      { _id: req.user._id },
+      { $pull: { instagramAccounts: account._id } },
+    );
+
+    await InstagramAccount.deleteOne({ _id: account._id });
+
+    logger.info(
+      `Instagram account disconnected/deleted: @${account.igUsername} (user ${req.user._id}), ${campaignIds.length} campaigns removed`,
+    );
+
+    return successResponse(res, 200, "Account disconnected", {
+      deletedCampaigns: campaignIds.length,
+    });
   } catch (error) {
     next(error);
   }

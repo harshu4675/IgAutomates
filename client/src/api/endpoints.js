@@ -20,6 +20,9 @@ export const API_ENDPOINTS = {
     DUPLICATE: (id) => `/campaigns/${id}/duplicate`,
     RESET_FOLLOWERS: (id) => `/campaigns/${id}/reset-followers`,
   },
+  WEBHOOK: {
+    TEST: "/webhook/test",
+  },
   ANALYTICS: {
     OVERVIEW: "/analytics/overview",
     ACTIVITY: "/analytics/activity",

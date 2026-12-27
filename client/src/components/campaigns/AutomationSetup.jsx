@@ -22,7 +22,9 @@ import {
   HiOutlineTrash,
   HiOutlineCheckBadge,
   HiOutlineExclamationTriangle,
+  HiOutlineShare,
 } from "react-icons/hi2";
+import { toast } from "@/store/useToastStore";
 
 const MATCH_TYPES = [
   { value: "contains", label: "Contains", desc: "Comment includes keyword" },
@@ -105,7 +107,7 @@ const getUserTimezone = () => {
 export default function AutomationSetup({
   post,
   onSubmit,
-  isSubmitting,
+  isSubmitting: _isSubmitting,
   defaultValues,
 }) {
   const initialKeywords = (() => {
@@ -120,6 +122,7 @@ export default function AutomationSetup({
   const [keywordInput, setKeywordInput] = useState("");
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [followFlowOpen, setFollowFlowOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [linkSettingsOpen, setLinkSettingsOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [rateLimitsOpen, setRateLimitsOpen] = useState(false);
@@ -129,6 +132,7 @@ export default function AutomationSetup({
     register,
     handleSubmit,
     watch,
+    getValues,
     setValue,
     control,
     formState: { errors },
@@ -155,6 +159,13 @@ export default function AutomationSetup({
         retryMessage:
           "Still not following? Tap the button and follow us to unlock the resource!",
         maxRetries: 3,
+      },
+      shareTrigger: {
+        enabled: false,
+        triggerOnDMShare: true,
+        triggerOnStoryMention: true,
+        shareMessage:
+          "Thanks for sharing our post! Here is your special resource:",
       },
       publicReply: {
         enabled: false,
@@ -194,10 +205,12 @@ export default function AutomationSetup({
   const publicReplyEnabled = watch("publicReply.enabled", false);
   const publicReplyMessage = watch("publicReply.message", "");
   const dmDelay = watch("dmDelay", "short");
+  const templateRotation = watch("templateRotation", "random");
   const rateLimitsEnabled = watch("rateLimits.enabled", false);
   const scheduleEnabled = watch("schedule.enabled", false);
   const activeDays = watch("schedule.activeDays", []);
   const followFlowEnabled = watch("followFlow.enabled", false);
+  const shareTriggerEnabled = watch("shareTrigger.enabled", false);
   const followFlowProfileUrl = watch("followFlow.profileUrl", "");
   const followerMessage = watch("followFlow.followerMessage", "");
   const nonFollowerMessage = watch("followFlow.nonFollowerMessage", "");
@@ -211,10 +224,10 @@ export default function AutomationSetup({
   }, [keywords, setValue]);
 
   useEffect(() => {
-    if (!watch("schedule.timezone")) {
+    if (!getValues("schedule.timezone")) {
       setValue("schedule.timezone", getUserTimezone());
     }
-  }, [setValue, watch]);
+  }, [setValue, getValues]);
 
   const addKeyword = (value) => {
     const clean = String(value || "")
@@ -257,7 +270,10 @@ export default function AutomationSetup({
     if (!isAnyMode && keywords.length === 0) return;
 
     if (data.followFlow?.enabled && !data.followFlow?.profileUrl) {
-      alert("Please enter your Instagram profile URL for Follow Flow");
+      toast.error(
+        "Profile URL required",
+        "Please enter your Instagram profile URL for Follow Flow.",
+      );
       return;
     }
 
@@ -777,6 +793,90 @@ export default function AutomationSetup({
 
             <div className="border-t border-border-light pt-5">
               <SectionToggle
+                icon={HiOutlineShare}
+                title="Share & Story Mentions"
+                countLabel={shareTriggerEnabled ? "Active" : null}
+                open={shareOpen}
+                onToggle={() => setShareOpen(!shareOpen)}
+                highlight={shareTriggerEnabled}
+              />
+
+              <AnimatePresence>
+                {shareOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="space-y-4 pt-4">
+                      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-3">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-border-light text-primary-mid focus:ring-primary-mid"
+                          {...register("shareTrigger.enabled")}
+                        />
+                        <div className="flex-1">
+                          <p className="text-sm font-jakarta font-semibold text-primary-darkest">
+                            Enable Share Trigger
+                          </p>
+                          <p className="text-xs text-text-muted font-jakarta">
+                            Send a DM when someone shares your post via DM or
+                            mentions you in a story.
+                          </p>
+                        </div>
+                      </label>
+
+                      <AnimatePresence>
+                        {shareTriggerEnabled && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="space-y-3 overflow-hidden"
+                          >
+                            <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-surface-cream p-3">
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4 rounded border-border-light text-primary-mid focus:ring-primary-mid"
+                                {...register("shareTrigger.triggerOnDMShare")}
+                              />
+                              <span className="text-xs font-jakarta text-primary-darkest">
+                                Trigger when your post is shared in a DM
+                              </span>
+                            </label>
+                            <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-surface-cream p-3">
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4 rounded border-border-light text-primary-mid focus:ring-primary-mid"
+                                {...register("shareTrigger.triggerOnStoryMention")}
+                              />
+                              <span className="text-xs font-jakarta text-primary-darkest">
+                                Trigger on story mentions
+                              </span>
+                            </label>
+                            <div>
+                              <label className="mb-1 block text-[10px] font-jakarta font-bold uppercase tracking-wider text-primary-darkest">
+                                Share DM Message
+                              </label>
+                              <textarea
+                                rows={3}
+                                className="w-full resize-none rounded-lg border border-border-light bg-surface-cream px-3 py-2.5 text-xs font-jakarta text-primary-darkest transition-all focus:border-primary-mid focus:outline-none focus:ring-2 focus:ring-primary-mid/20"
+                                placeholder="Thanks for sharing our post! Here is your special resource:"
+                                {...register("shareTrigger.shareMessage")}
+                              />
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="border-t border-border-light pt-5">
+              <SectionToggle
                 icon={HiOutlineDocumentDuplicate}
                 title="Message Templates"
                 countLabel={
@@ -857,7 +957,7 @@ export default function AutomationSetup({
                               <label
                                 key={opt.value}
                                 className={`p-2.5 rounded-lg border-2 cursor-pointer transition-all ${
-                                  watch("templateRotation") === opt.value
+                                  templateRotation === opt.value
                                     ? "border-primary-mid bg-primary-lightest/30"
                                     : "border-border-light bg-surface-cream hover:border-primary-light"
                                 }`}

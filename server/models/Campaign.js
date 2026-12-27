@@ -74,6 +74,23 @@ const campaignSchema = new mongoose.Schema(
       enum: ["direct", "delayed", "reply_first", "no_https"],
       default: "no_https",
     },
+    followMessage: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+    shareTrigger: {
+      enabled: { type: Boolean, default: false },
+      triggerOnDMShare: { type: Boolean, default: true },
+      triggerOnStoryMention: { type: Boolean, default: true },
+      shareMessage: {
+        type: String,
+        trim: true,
+        maxlength: 1000,
+        default: "Thanks for sharing our post! Here is your special resource:",
+      },
+    },
     followFlow: {
       enabled: { type: Boolean, default: false },
       profileUrl: { type: String, trim: true, default: "" },
@@ -140,6 +157,9 @@ const campaignSchema = new mongoose.Schema(
       enabled: { type: Boolean, default: false },
       maxPerHour: { type: Number, default: 40, min: 1, max: 1000 },
       maxPerDay: { type: Number, default: 200, min: 1, max: 10000 },
+      userCooldownMinutes: { type: Number, default: 0, min: 0 },
+      skipRepeatUsers: { type: Boolean, default: false },
+      repeatUserHours: { type: Number, default: 24, min: 1 },
     },
     rateLimitCounters: {
       hourlyCount: { type: Number, default: 0 },

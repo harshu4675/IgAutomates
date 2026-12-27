@@ -19,6 +19,8 @@ import {
   HiOutlineDocumentDuplicate,
   HiOutlineLink,
   HiOutlineArrowPath,
+  HiOutlinePencilSquare,
+  HiOutlineShare,
 } from "react-icons/hi2";
 import { formatNumber } from "@/utils/formatNumber";
 import { formatDate } from "@/utils/formatDate";
@@ -29,6 +31,7 @@ import {
   useResetFollowerCache,
 } from "@/hooks/useCampaigns";
 import TestCampaignModal from "./TestCampaignModal";
+import ConfirmModal from "@/components/common/ConfirmModal";
 
 const MATCH_TYPE_LABELS = {
   contains: "Contains",
@@ -52,9 +55,10 @@ const LINK_MODE_LABELS = {
   reply_first: "Reply First",
 };
 
-export default function CampaignCard({ campaign }) {
+export default function CampaignCard({ campaign, onEdit }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [testModalOpen, setTestModalOpen] = useState(false);
+  const [confirmKind, setConfirmKind] = useState(null); // "delete" | "reset" | null
   const toggleMutation = useToggleCampaign();
   const deleteMutation = useDeleteCampaign();
   const duplicateMutation = useDuplicateCampaign();
@@ -66,10 +70,17 @@ export default function CampaignCard({ campaign }) {
   };
 
   const handleDelete = () => {
-    if (confirm(`Delete campaign "${campaign.name}"? This cannot be undone.`)) {
-      deleteMutation.mutate(campaign._id);
-    }
     setMenuOpen(false);
+    setConfirmKind("delete");
+  };
+
+  const handleConfirmDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync(campaign._id);
+      setConfirmKind(null);
+    } catch {
+      // Toast shown by mutation hook; keep dialog open for retry.
+    }
   };
 
   const handleDuplicate = () => {
@@ -83,14 +94,22 @@ export default function CampaignCard({ campaign }) {
   };
 
   const handleResetFollowers = () => {
-    if (
-      confirm(
-        `Reset follower cache for "${campaign.name}"? All verified followers will need to re-verify.`,
-      )
-    ) {
-      resetFollowersMutation.mutate(campaign._id);
-    }
     setMenuOpen(false);
+    setConfirmKind("reset");
+  };
+
+  const handleConfirmReset = async () => {
+    try {
+      await resetFollowersMutation.mutateAsync(campaign._id);
+      setConfirmKind(null);
+    } catch {
+      // Toast shown by mutation hook.
+    }
+  };
+
+  const handleEdit = () => {
+    setMenuOpen(false);
+    onEdit?.(campaign);
   };
 
   const isAnyMode = campaign.matchType === "any";
@@ -110,6 +129,7 @@ export default function CampaignCard({ campaign }) {
   const hasTemplates = campaign.dmTemplates && campaign.dmTemplates.length > 0;
   const hasRateLimits = campaign.rateLimits?.enabled;
   const hasSchedule = campaign.schedule?.enabled;
+  const hasShareTrigger = campaign.shareTrigger?.enabled;
   const hasSpecialLinkMode =
     campaign.dmLink &&
     campaign.linkDeliveryMode &&
@@ -167,7 +187,7 @@ export default function CampaignCard({ campaign }) {
             <div className="relative">
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="w-9 h-9 rounded-xl bg-white/90 backdrop-blur-md flex items-center justify-center hover:bg-white transition-colors shadow-card"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 shadow-card backdrop-blur-md transition-colors hover:bg-white"
               >
                 <HiOutlineEllipsisVertical className="w-4 h-4 text-primary-darkest" />
               </button>
@@ -185,6 +205,15 @@ export default function CampaignCard({ campaign }) {
                       exit={{ opacity: 0, scale: 0.95, y: -5 }}
                       className="absolute right-0 top-full mt-1 w-52 bg-white rounded-xl border border-border-light shadow-glass-lg z-20 py-1"
                     >
+                      {onEdit && (
+                        <button
+                          onClick={handleEdit}
+                          className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-xs font-jakarta text-text-primary hover:bg-surface-cream transition-colors"
+                        >
+                          <HiOutlinePencilSquare className="w-4 h-4" />
+                          Edit Campaign
+                        </button>
+                      )}
                       <button
                         onClick={handleTest}
                         className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-jakarta text-text-primary hover:bg-surface-cream transition-colors"
@@ -199,7 +228,11 @@ export default function CampaignCard({ campaign }) {
                       >
                         {campaign.isActive ? (
                           <>
-                            <HiOutlinePauseCircle className="w-4 h-4" />
+                            {toggleMutation.isPending ? (
+                              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                            ) : (
+                              <HiOutlinePauseCircle className="w-4 h-4" />
+                            )}
                             Pause Campaign
                           </>
                         ) : (
@@ -301,6 +334,7 @@ export default function CampaignCard({ campaign }) {
             hasTemplates ||
             hasRateLimits ||
             hasSchedule ||
+            hasShareTrigger ||
             hasSpecialLinkMode) && (
             <div className="mb-4 flex flex-wrap gap-1.5">
               {hasFollowFlow && (
@@ -321,6 +355,13 @@ export default function CampaignCard({ campaign }) {
                     LINK_MODE_LABELS[campaign.linkDeliveryMode] || "Link Mode"
                   }
                   color="sky"
+                />
+              )}
+              {hasShareTrigger && (
+                <FeatureBadge
+                  icon={HiOutlineShare}
+                  label="Share Trigger"
+                  color="violet"
                 />
               )}
               {hasPublicReply && (
@@ -423,6 +464,28 @@ export default function CampaignCard({ campaign }) {
         isOpen={testModalOpen}
         onClose={() => setTestModalOpen(false)}
         campaign={campaign}
+      />
+
+      <ConfirmModal
+        open={confirmKind === "delete"}
+        title={`Delete "${campaign.name}"?`}
+        message="This permanently deletes the campaign and its comment/DM history. This cannot be undone."
+        confirmLabel="Delete campaign"
+        destructive
+        loading={deleteMutation.isPending}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmKind(null)}
+      />
+
+      <ConfirmModal
+        open={confirmKind === "reset"}
+        title="Reset follower cache?"
+        message={`All verified followers for "${campaign.name}" will need to re-verify on their next comment.`}
+        confirmLabel="Reset followers"
+        destructive
+        loading={resetFollowersMutation.isPending}
+        onConfirm={handleConfirmReset}
+        onCancel={() => setConfirmKind(null)}
       />
     </>
   );
