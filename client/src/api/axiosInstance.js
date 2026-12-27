@@ -19,7 +19,7 @@ axiosInstance.interceptors.request.use(
         if (state?.token) {
           config.headers.Authorization = `Bearer ${state.token}`;
         }
-      } catch (e) {
+      } catch {
         localStorage.removeItem("auth-storage");
       }
     }
@@ -28,8 +28,18 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+let authRedirectInFlight = false;
+
 axiosInstance.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    // Blob requests (CSV export) need the full response so callers can
+    // read headers / the Blob itself. Previously unwrapping here made
+    // `response.data` undefined for exports, producing empty files.
+    if (response.config?.responseType === "blob") {
+      return response;
+    }
+    return response.data;
+  },
   (error) => {
     if (!error.response) {
       return Promise.reject({
@@ -38,6 +48,7 @@ axiosInstance.interceptors.response.use(
             message: "Network error. Please check your connection.",
           },
         },
+        message: "Network error. Please check your connection.",
       });
     }
 
@@ -46,10 +57,13 @@ axiosInstance.interceptors.response.use(
         error.config?.url?.includes("/auth/login") ||
         error.config?.url?.includes("/auth/register");
 
-      if (!isLoginRequest) {
+      if (!isLoginRequest && !authRedirectInFlight) {
+        authRedirectInFlight = true;
         localStorage.removeItem("auth-storage");
         if (window.location.pathname !== "/login") {
           window.location.href = "/login";
+        } else {
+          authRedirectInFlight = false;
         }
       }
     }

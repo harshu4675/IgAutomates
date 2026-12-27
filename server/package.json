@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "tunnel": "ngrok http 5000"
+    "tunnel": "ngrok http 5000",
+    "test": "NODE_ENV=test node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=18.0.0"

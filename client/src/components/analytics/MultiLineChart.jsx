@@ -38,7 +38,7 @@ export default function MultiLineChart({ data, series, height = 280 }) {
     const step = Math.max(1, Math.floor(data.length / 7));
     const xLabels = data
       .filter((_, i) => i % step === 0 || i === data.length - 1)
-      .map((d, i) => {
+      .map((d) => {
         const originalIndex = data.findIndex((item) => item.date === d.date);
         const x =
           paddingLeft + (originalIndex / (data.length - 1 || 1)) * chartWidth;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
@@ -17,6 +17,8 @@ import { validators } from "@/utils/validators";
 import useAuthStore from "@/store/useAuthStore";
 import { authService } from "@/services/authService";
 import { fadeInUp, staggerContainer } from "@/animations/variants";
+import { toast } from "@/store/useToastStore";
+import { getErrorMessage } from "@/utils/apiError";
 import { forwardRef } from "react";
 
 export default function Login() {
@@ -25,6 +27,7 @@ export default function Login() {
   const [serverError, setServerError] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { login: storeLogin } = useAuthStore();
 
   const {
@@ -53,12 +56,20 @@ export default function Login() {
       }
 
       storeLogin(response.data.user, response.data.token);
-      navigate("/dashboard");
+      toast.success(
+        isRegister ? "Welcome to IGAutomates!" : "Welcome back!",
+        isRegister
+          ? "Your account is ready. Connect Instagram to get started."
+          : "You're signed in.",
+      );
+      const from = location.state?.from?.pathname;
+      navigate(from && from !== "/login" ? from : "/dashboard", {
+        replace: true,
+      });
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        "Something went wrong. Please try again.";
-      setServerError(message);
+      setServerError(
+        getErrorMessage(error, "Something went wrong. Please try again."),
+      );
     }
   };
 

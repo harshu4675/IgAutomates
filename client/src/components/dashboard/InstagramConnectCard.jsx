@@ -6,12 +6,42 @@ import {
 import Button from "@/components/common/Button";
 import { useConnectInstagram } from "@/hooks/useInstagram";
 
-export default function InstagramConnectCard() {
+export default function InstagramConnectCard({ compact = false }) {
   const connectMutation = useConnectInstagram();
 
   const handleConnect = () => {
+    if (connectMutation.isPending) return;
     connectMutation.mutate();
   };
+
+  if (compact) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col items-start gap-4 rounded-3xl border border-dashed border-primary-mid/40 bg-white p-6 shadow-card sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div>
+          <h3 className="font-manrope text-base font-bold text-primary-darkest">
+            Connect another Instagram account
+          </h3>
+          <p className="mt-1 text-sm font-jakarta text-text-muted">
+            Link an additional Business account to automate it too.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          onClick={handleConnect}
+          loading={connectMutation.isPending}
+          icon={<HiOutlinePlusCircle />}
+          iconPosition="left"
+          className="min-h-11 shrink-0"
+        >
+          Connect Instagram
+        </Button>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div

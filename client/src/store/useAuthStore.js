@@ -22,6 +22,8 @@ const useAuthStore = create(
           isAuthenticated: false,
         }),
 
+      setToken: (token) => set({ token }),
+
       updateUser: (userData) =>
         set((state) => ({
           user: state.user ? { ...state.user, ...userData } : userData,

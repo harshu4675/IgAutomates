@@ -2,9 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { analyticsService } from "@/services/analyticsService";
 
 export function useAnalyticsOverview(params = {}) {
+  // Accept a bare number of days (`useAnalyticsOverview(7)`) as well as
+  // a params object — callers previously passed a number, which axios
+  // serialized into a useless query string.
+  const normalized =
+    typeof params === "number" ? { days: params } : params || {};
   return useQuery({
-    queryKey: ["analytics-overview", params],
-    queryFn: () => analyticsService.getOverview(params),
+    queryKey: ["analytics-overview", normalized],
+    queryFn: () => analyticsService.getOverview(normalized),
     select: (data) => data.data,
     refetchInterval: 30000,
   });

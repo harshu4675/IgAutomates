@@ -5,6 +5,8 @@ import {
   useInfiniteQuery,
 } from "@tanstack/react-query";
 import { instagramService } from "@/services/instagramService";
+import { toast } from "@/store/useToastStore";
+import { getErrorMessage } from "@/utils/apiError";
 
 export function useInstagramAccounts() {
   return useQuery({
@@ -19,9 +21,14 @@ export function useConnectInstagram() {
     mutationFn: instagramService.getAuthUrl,
     onSuccess: (data) => {
       if (data.data?.url) {
+        toast.info("Redirecting to Instagram…", "You'll return here after authorizing.");
         window.location.href = data.data.url;
+      } else {
+        toast.error("Couldn't start connection", "No authorization URL was returned. Please try again.");
       }
     },
+    onError: (error) =>
+      toast.error("Couldn't start connection", getErrorMessage(error, "Failed to generate Instagram authorization URL.")),
   });
 }
 
@@ -30,9 +37,24 @@ export function useDisconnectInstagram() {
 
   return useMutation({
     mutationFn: instagramService.disconnect,
-    onSuccess: () => {
+    onSuccess: (data) => {
+      const deleted = data.data?.deletedCampaigns;
+      toast.success(
+        "Instagram account disconnected",
+        deleted
+          ? `Account removed along with ${deleted} campaign${deleted === 1 ? "" : "s"}.`
+          : "The account and its campaigns have been removed.",
+      );
       queryClient.invalidateQueries({ queryKey: ["instagram-accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics-overview"] });
+      queryClient.invalidateQueries({ queryKey: ["recent-activity"] });
     },
+    onError: (error) =>
+      toast.error(
+        "Couldn't disconnect account",
+        getErrorMessage(error, "Please try again."),
+      ),
   });
 }
 

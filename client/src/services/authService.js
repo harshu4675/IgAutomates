@@ -27,4 +27,25 @@ export const authService = {
     const response = await axiosInstance.post(API_ENDPOINTS.AUTH.LOGOUT);
     return response;
   },
+
+  updateProfile: async (data) => {
+    const response = await axiosInstance.put(
+      API_ENDPOINTS.AUTH.PROFILE,
+      data,
+    );
+    return response;
+  },
+
+  changePassword: async (data) => {
+    const response = await axiosInstance.put(
+      API_ENDPOINTS.AUTH.PASSWORD,
+      data,
+    );
+    return response;
+  },
+
+  deleteAccount: async () => {
+    const response = await axiosInstance.delete(API_ENDPOINTS.AUTH.ME);
+    return response;
+  },
 };

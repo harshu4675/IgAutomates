@@ -40,6 +40,16 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    plan: {
+      type: String,
+      enum: ["free", "pro", "team"],
+      default: "free",
+    },
+    notificationPreferences: {
+      emailNotifications: { type: Boolean, default: true },
+      dmFailureAlerts: { type: Boolean, default: true },
+      weeklySummary: { type: Boolean, default: false },
+    },
     instagramAccounts: [
       {
         type: mongoose.Schema.Types.ObjectId,

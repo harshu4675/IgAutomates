@@ -227,6 +227,21 @@
   }
 }
 
+/* Prevent iOS Safari auto-zoom on focus (inputs < 16px) and tame
+   rubber-band horizontal overscroll on small screens. */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+html,
+body {
+  overscroll-behavior-x: none;
+}
+
 /* ── Button spinner keyframe (inline style, bypasses reduced-motion) ── */
 @keyframes buttonSpin {
   from {

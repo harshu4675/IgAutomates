@@ -20,9 +20,12 @@ import env from "../config/env.js";
 import logger from "../utils/logger.js";
 
 export const verifyWebhook = (req, res) => {
-  const mode = req.query["hub.mode"];
-  const token = req.query["hub.verify_token"];
-  const challenge = req.query["hub.challenge"];
+  // Tolerate both flat (?hub.mode=…) and nested (?hub[mode]=… / dotted
+  // qs parsing) query shapes.
+  const q = { ...(req.query.hub || {}), ...req.query };
+  const mode = q["hub.mode"] || q.mode;
+  const token = q["hub.verify_token"] || q.verify_token;
+  const challenge = q["hub.challenge"] || q.challenge;
   if (mode === "subscribe" && token === env.IG_VERIFY_TOKEN) {
     return res.status(200).send(challenge);
   }

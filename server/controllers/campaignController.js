@@ -92,9 +92,15 @@ const normalizeRateLimits = (rateLimits) => {
       1,
       Math.min(10000, Number(rateLimits.maxPerDay) || 200),
     ),
-    userCooldownMinutes: 0,
-    skipRepeatUsers: false,
-    repeatUserHours: 24,
+    userCooldownMinutes: Math.max(
+      0,
+      Math.min(10080, Number(rateLimits.userCooldownMinutes) || 0),
+    ),
+    skipRepeatUsers: Boolean(rateLimits.skipRepeatUsers),
+    repeatUserHours: Math.max(
+      1,
+      Math.min(8760, Number(rateLimits.repeatUserHours) || 24),
+    ),
   };
 };
 
@@ -166,7 +172,7 @@ const normalizeLinkDeliveryMode = (mode) => {
 export const getCampaigns = async (req, res, next) => {
   try {
     const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const skip = (page - 1) * limit;
 
     const query = { user: req.user._id };
